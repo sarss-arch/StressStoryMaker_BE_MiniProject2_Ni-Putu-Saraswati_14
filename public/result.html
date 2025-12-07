@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Result - Stress Story Maker</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#f8fafc,#ffffff);color:#0f172a}
+    .wrap{max-width:900px;margin:36px auto;padding:18px}
+    .card{background:#fff;border-radius:14px;padding:18px;box-shadow:0 12px 30px rgba(2,6,23,0.06)}
+    h2{margin:0 0 6px}
+    .story{font-size:16px;margin-top:12px;padding:12px;background:linear-gradient(90deg,#fef3c7,#fff7ed);border-radius:10px}
+    .solution{margin-top:12px;padding:12px;background:linear-gradient(90deg,#d1fae5,#ecfeff);border-radius:10px;font-weight:700}
+    .meta{color:#64748b;margin-top:8px;font-size:13px}
+    a.btn{display:inline-block;margin-top:12px;padding:10px 14px;background:#0ea5a4;color:#fff;border-radius:10px;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2>Hasil Assessment</h2>
+      <div id="main"></div>
+      <div style="margin-top:12px">
+        <a class="btn" href="/assess">Buat Assessment Lain</a>
+        <a class="btn" href="/api/all" target="_blank" style="background:#f97316;margin-left:8px">Raw Data (JSON)</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const main = document.getElementById('main');
+    const latest = localStorage.getItem('latestAssess');
+    if(latest){
+      const d = JSON.parse(latest);
+      main.innerHTML = `<strong>Level: ${d.level} · Category: ${d.category}</strong>
+        <div class="story">${d.story}</div>
+        <div class="solution">${d.solution}</div>
+        <div class="meta">Trigger: ${d.trigger || '—'} · Created: ${new Date(d.createdAt).toLocaleString()}</div>`;
+    } else {
+      fetch('/api/all').then(r=>r.json()).then(j=>{
+        if(j.count>0){
+          const first = j.data[0];
+          localStorage.setItem('latestAssess', JSON.stringify(first));
+          location.reload();
+        } else {
+          main.innerHTML = '<p>Tidak ada hasil. Silakan lakukan assessment di <a href="/assess">halaman assess</a>.</p>';
+        }
+      });
+    }
+  </script>
+</body>
+</html>

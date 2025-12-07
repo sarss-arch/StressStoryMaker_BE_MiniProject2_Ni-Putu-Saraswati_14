@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Stress Story Maker</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    :root{--bg1:#0f172a;--bg2:#0ea5a4;--card:#0f172a;--accent:#f97316}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(135deg,var(--bg1),#06202b);color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center}
+    .wrap{width:960px;max-width:95%;padding:28px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));border-radius:18px;box-shadow:0 20px 60px rgba(2,6,23,0.6);display:grid;grid-template-columns:340px 1fr;gap:20px}
+    .left{padding:18px}
+    .logo{display:flex;align-items:center;gap:12px}
+    .logo svg{width:56px;height:56px}
+    h1{margin:6px 0 0;font-size:22px}
+    p.lead{color:rgba(255,255,255,0.8);margin:8px 0 16px}
+    .btn{display:inline-block;padding:10px 14px;background:var(--bg2);color:#06202b;border-radius:10px;text-decoration:none;font-weight:700}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:14px;border-radius:12px;margin-top:12px}
+    .right{padding:18px;display:flex;flex-direction:column;gap:12px}
+    .glass{backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.04);padding:14px;border-radius:12px}
+    label{display:block;font-weight:600;margin-top:8px}
+    input[type="number"], input[type="text"], select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#fff;margin-top:6px}
+    button.primary{padding:12px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--bg2),#34d399);color:#06202b;font-weight:700;margin-top:10px;cursor:pointer}
+    .resultArea{margin-top:8px;padding:12px;border-radius:10px;background:linear-gradient(90deg,rgba(14,165,164,0.06),rgba(249,115,22,0.03));color:#fff;min-height:120px}
+    .meta{font-size:13px;color:rgba(255,255,255,0.7);margin-top:8px}
+    footer{font-size:12px;color:rgba(255,255,255,0.6);margin-top:8px;text-align:center}
+    /* little animation */
+    .pulse{animation:pulse 2s infinite}
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.02)}100%{transform:scale(1)}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="left">
+      <div class="logo">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="60" height="60" rx="12" fill="#06b6d4" opacity="0.12"/>
+          <path d="M32 12c6 0 10 4 10 10s-4 10-10 10-10-4-10-10 4-10 10-10z" fill="#f97316" opacity="0.18"/>
+          <path d="M32 18c3 0 5 2 5 5s-2 5-5 5-5-2-5-5 2-5 5-5z" fill="#fff"/>
+        </svg>
+        <div>
+          <h1>Stress Story Maker</h1>
+          <div class="meta">Ubah tingkat stres menjadi cerita pendek & solusi mikro</div>
+        </div>
+      </div>
+      <div class="card glass">
+        <h3>How it works</h3>
+        <p class="lead">Masukkan tingkat stres (1–10) dan satu kata pemicu. Aplikasi akan membuat cerita terapeutik singkat dan solusi mikro yang bisa dilakukan sekarang.</p>
+        <a class="btn" href="/assess">Mulai Penilaian</a>
+      </div>
+      <div class="card glass pulse">
+        <h3>Disclaimer</h3>
+        <p class="meta">Bukan nasihat medis. Jika kamu merasa sangat berat, silakan hubungi orang terpercaya atau profesional.</p>
+      </div>
+      <footer>Author: Saras — Healthy & Creative</footer>
+    </div>
+    <div class="right">
+      <div class="card glass">
+        <h3 style="margin:0">Quick Demo</h3>
+        <p class="meta">Coba langsung tanpa pindah halaman.</p>
+        <label for="level">Tingkat Stres (1-10)</label>
+        <input id="level" type="number" min="1" max="10" value="5"/>
+        <label for="trigger">Kata Pemicu (misal: deadline)</label>
+        <input id="trigger" type="text" placeholder="misal: deadline"/>
+        <label for="email">Email (opsional)</label>
+        <input id="email" type="text" placeholder="you@example.com"/>
+        <button id="go" class="primary">Generate Story & Solution</button>
+        <div id="out" class="resultArea">Hasil akan muncul di sini.</div>
+      </div>
+
+      <div class="card glass">
+        <h3>Recent Entries</h3>
+        <div id="recent" class="meta">Memuat…</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const out = document.getElementById('out');
+    const recent = document.getElementById('recent');
+    document.getElementById('go').addEventListener('click', async ()=>{
+      const level = Number(document.getElementById('level').value || 5);
+      const trigger = document.getElementById('trigger').value || '';
+      const email = document.getElementById('email').value || '';
+      const res = await fetch('/api/assess', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ level, trigger, email })
+      });
+      const j = await res.json();
+      if(res.ok){
+        const d = j.data;
+        localStorage.setItem('latestAssess', JSON.stringify(d));
+        renderResult(d);
+        loadRecent();
+      } else {
+        out.innerText = 'Error: ' + (j.message || 'Unknown');
+      }
+    });
+
+    const renderResult = d => {
+      out.innerHTML = `<strong>Level: ${d.level} · Category: ${d.category}</strong>
+        <p style="margin:10px 0">${d.story}</p>
+        <p style="font-weight:700;color:var(--accent, #f97316)">${d.solution}</p>
+        <p class="meta">Created: ${new Date(d.createdAt).toLocaleString()}</p>`;
+    };
+
+    const loadRecent = async ()=>{
+      recent.innerText = 'Loading...';
+      try{
+        const r = await fetch('/api/all');
+        const j = await r.json();
+        if(j.count>0){
+          recent.innerHTML = j.data.slice(0,5).map(x=>`<div style="margin-bottom:6px"><strong>Lvl ${x.level}</strong> · ${x.category} · <small>${x.trigger||'—'}</small></div>`).join('');
+        } else recent.innerText = 'Belum ada entri';
+      }catch(e){ recent.innerText = 'Gagal memuat' }
+    };
+    loadRecent();
+
+    // if local latest exist, show
+    const latest = localStorage.getItem('latestAssess');
+    if(latest) renderResult(JSON.parse(latest));
+  </script>
+</body>
+</html>
